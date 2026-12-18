@@ -1,0 +1,301 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Task Management</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f2f4f8;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #243b6b;
+        }
+
+        input {
+            padding: 10px;
+            margin: 8px 0;
+            width: 95%;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button {
+            padding: 10px 15px;
+            margin: 8px 5px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            background: #2563eb;
+            color: white;
+        }
+
+        table {
+            width: 100%;
+            margin-top: 20px;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 12px;
+            text-align: center;
+        }
+
+        th {
+            background: #2563eb;
+            color: white;
+        }
+
+        .fail-row {
+            background-color: #ffcccc;
+        }
+
+        .pass {
+            color: green;
+            font-weight: bold;
+        }
+
+        .fail {
+            color: red;
+            font-weight: bold;
+        }
+
+        #message {
+            color: green;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Student Task Management</h1>
+
+    <form id="studentForm">
+
+        <input type="text" id="name"
+               placeholder="Enter Student Name">
+
+        <input type="text" id="subject"
+               placeholder="Enter Subject">
+
+        <input type="number" id="marks"
+               placeholder="Enter Marks (0-100)"
+               min="0" max="100">
+
+        <button type="submit">Add Student</button>
+
+    </form>
+
+    <p id="message"></p>
+
+    <button id="averageBtn">Calculate Average</button>
+
+    <button id="removeBtn">Remove Student by Name</button>
+
+    <h3 id="averageResult"></h3>
+
+    <table>
+
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Subject</th>
+                <th>Marks</th>
+                <th>Result</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody id="studentTable"></tbody>
+
+    </table>
+
+</div>
+
+<script>
+
+// Array to store student objects
+let students = JSON.parse(localStorage.getItem("students")) || [];
+
+// Get HTML elements
+const form = document.getElementById("studentForm");
+const nameInput = document.getElementById("name");
+const subjectInput = document.getElementById("subject");
+const marksInput = document.getElementById("marks");
+const table = document.getElementById("studentTable");
+
+// Save data in localStorage
+const saveData = () => {
+    localStorage.setItem("students", JSON.stringify(students));
+};
+
+// Display students in table
+function displayStudents() {
+
+    table.innerHTML = "";
+
+    students.forEach((student, index) => {
+
+        let row = document.createElement("tr");
+
+        // Check Pass or Fail
+        let result;
+
+        if (student.marks >= 50) {
+            result = "Pass";
+        } else {
+            result = "Fail";
+            row.classList.add("fail-row");
+        }
+
+        row.innerHTML = `
+            <td>${student.name}</td>
+            <td>${student.subject}</td>
+            <td>${student.marks}</td>
+            <td class="${result.toLowerCase()}">${result}</td>
+            <td>
+                <button type="button" class="deleteBtn">
+                    Delete
+                </button>
+            </td>
+        `;
+
+        // Callback function for deleting a record
+        row.querySelector(".deleteBtn").addEventListener("click", () => {
+            students.splice(index, 1);
+            saveData();
+            displayStudents();
+        });
+
+        table.appendChild(row);
+
+    });
+}
+
+// Add student using event listener
+form.addEventListener("submit", function(event) {
+
+    event.preventDefault();
+
+    let name = nameInput.value.trim();
+    let subject = subjectInput.value.trim();
+    let marksText = marksInput.value.trim();
+    let marks = Number(marksText);
+
+    // Validate empty fields
+    if (name === "" || subject === "" || marksText === "") {
+        alert("Please fill all fields!");
+        return;
+    }
+
+    if (!Number.isFinite(marks) || marks < 0 || marks > 100) {
+        alert("Enter marks between 0 and 100!");
+        return;
+    }
+
+    // Create student object
+    let student = {
+        name: name,
+        subject: subject,
+        marks: marks
+    };
+
+    // Add object to array
+    students.push(student);
+
+    saveData();
+
+    displayStudents();
+
+    form.reset();
+
+    // Temporary success message
+    let message = document.getElementById("message");
+
+    message.textContent = "Student added successfully!";
+
+    setTimeout(() => {
+        message.textContent = "";
+    }, 3000);
+
+});
+
+// Calculate average using reduce()
+document.getElementById("averageBtn")
+.addEventListener("click", function() {
+
+    if (students.length === 0) {
+        document.getElementById("averageResult")
+        .textContent = "No student records available.";
+        return;
+    }
+
+    let total = students.reduce(
+        (sum, student) => sum + student.marks, 0
+    );
+
+    let average = total / students.length;
+
+    document.getElementById("averageResult")
+    .textContent = "Average Marks: " + average.toFixed(2);
+
+});
+
+// Remove student by name
+document.getElementById("removeBtn")
+.addEventListener("click", function() {
+
+    let nameToRemove = prompt("Enter student name to remove:");
+
+    if (nameToRemove === null || nameToRemove.trim() === "") {
+        return;
+    }
+
+    let index = students.findIndex(
+        student => student.name.toLowerCase() ===
+        nameToRemove.trim().toLowerCase()
+    );
+
+    if (index !== -1) {
+
+        students.splice(index, 1);
+
+        saveData();
+
+        displayStudents();
+
+        alert("Student removed successfully!");
+
+    } else {
+
+        alert("Student not found!");
+
+    }
+
+});
+
+// Display saved records when page loads
+displayStudents();
+
+</script>
+
+</body>
+</html>
